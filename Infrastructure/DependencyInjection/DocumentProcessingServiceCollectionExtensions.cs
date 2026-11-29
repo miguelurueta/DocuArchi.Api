@@ -26,12 +26,27 @@ namespace DocuArchi.Api.Infrastructure.DependencyInjection
 {
     public static class DocumentProcessingServiceCollectionExtensions
     {
+        /// <summary>Registra servicios, repositorios y workers existentes junto a administración y consulta storage.</summary>
+        /// <param name="services">Contenedor de servicios de la API.</param>
+        /// <param name="configuration">Configuración del servidor, sin activaciones automáticas del procesamiento.</param>
+        /// <returns>El mismo contenedor con dependencias scoped y opciones del módulo.</returns>
+        /// <remarks>AddDocumentProcessing conserva el nombre público de la extensión utilizada por Program y pruebas.</remarks>
         public static IServiceCollection AddDocumentProcessing(
             this IServiceCollection services,
             IConfiguration configuration)
         {
             services.Configure<StorageProcessingOptions>(configuration.GetSection("DocumentProcessing:StorageIntegration"));
             services.Configure<StorageProcessingDispatchOptions>(configuration.GetSection("DocumentProcessing:StorageIntegration:Dispatch"));
+            services.Configure<StorageProcessingQueryOptions>(configuration.GetSection("DocumentProcessing:StorageIntegration:Query"));
+            services.TryAddScoped<DocuArchi.Api.Infrastructure.Observability.IRequestCorrelationContext,
+                DocuArchi.Api.Infrastructure.Observability.RequestCorrelationContext>();
+            services.AddScoped<IStorageProcessingAdministrativeReadRepository, StorageProcessingAdministrativeReadRepository>();
+            services.AddScoped<IStorageProcessingAdministrativeOperationRepository, StorageProcessingAdministrativeOperationRepository>();
+            services.AddScoped<IStorageProcessingReadAuthorizationRepository, StorageProcessingReadAuthorizationRepository>();
+            services.AddScoped<IStorageProcessingTextQueryRepository, StorageProcessingTextQueryRepository>();
+            services.AddScoped<IStorageProcessingTextVersionService, StorageProcessingTextVersionService>();
+            services.AddScoped<IStorageProcessingTextQueryService, StorageProcessingTextQueryService>();
+            services.AddScoped<IStorageProcessingAdministrationService, StorageProcessingAdministrationService>();
             services.AddScoped<StorageProcessingStore>();
             services.AddScoped<IStorageProcessingDispatchRepository, StorageProcessingDispatchRepository>();
             services.AddScoped<IStorageProcessingResultRepository, StorageProcessingResultRepository>();
