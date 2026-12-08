@@ -12,7 +12,7 @@ namespace DocuArchi.Api.Tests.Administracion;
 
 public sealed class RbacFixtureFactAttribute : FactAttribute
 {
-    public RbacFixtureFactAttribute() { if (Environment.GetEnvironmentVariable("SCRUM504_FIXTURE_PORT") is null) Skip="Requiere fixture MySQL externo scrum504_fixture; no se provisiona desde pruebas/API."; }
+    public RbacFixtureFactAttribute() { if (Environment.GetEnvironmentVariable("SCRUM504_FIXTURE_PORT") is null && Environment.GetEnvironmentVariable("SCRUM504_FIXTURE_CONNECTION") is null) Skip="Requiere fixture MySQL externo scrum504_fixture; no se provisiona desde pruebas/API."; }
 }
 
 [CollectionDefinition("SCRUM504_FIXTURE",DisableParallelization=true)]
@@ -22,7 +22,21 @@ public sealed class RbacMysqlCollection { }
 public sealed class RbacMysqlFixtureTests
 {
     private static readonly RbacAdministracionContexto Contexto=new(141,1,7,"gestion");
-    internal static string Conexion => $"Server=127.0.0.1;Port={uint.Parse(Environment.GetEnvironmentVariable("SCRUM504_FIXTURE_PORT")!)};Database=scrum504_fixture;User ID=root;SslMode=Disabled;AllowPublicKeyRetrieval=True;";
+    internal static string Conexion => ObtenerConexionFixtureAislado();
+
+    // El perfil privado permite probar el proveedor real sin incrustar credenciales ni tocar docuarchi.
+    private static string ObtenerConexionFixtureAislado()
+    {
+        var privada=Environment.GetEnvironmentVariable("SCRUM504_FIXTURE_CONNECTION");
+        var valor=string.IsNullOrWhiteSpace(privada)
+            ? $"Server=127.0.0.1;Port={uint.Parse(Environment.GetEnvironmentVariable("SCRUM504_FIXTURE_PORT")!)};Database=scrum504_fixture;User ID=root;SslMode=Disabled;AllowPublicKeyRetrieval=True;"
+            : privada;
+        var opciones=new MySqlConnectionStringBuilder(valor);
+        if (opciones.Server is not ("localhost" or "127.0.0.1") ||
+            !System.Text.RegularExpressions.Regex.IsMatch(opciones.Database,@"^scrum504_fixture(?:_[a-f0-9]{12})?$"))
+            throw new InvalidOperationException("SCRUM504_ISOLATED_FIXTURE_REQUIRED");
+        return opciones.ConnectionString;
+    }
 
     private static RbacUnidadTrabajo Unidad(string? conexion=null)
     {
