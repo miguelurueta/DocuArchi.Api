@@ -7,7 +7,7 @@ using MiApp.Services.Service.Administracion.Seguridad.Rbac;
 
 namespace DocuArchi.Api.Controllers.Administracion.Seguridad.Rbac;
 
-/// <summary>Ocho consultas administrativas; la autoridad actual y el ámbito se acreditan en el caso de uso.</summary>
+/// <summary>Consultas administrativas; la autoridad actual y el ámbito se acreditan en el caso de uso.</summary>
 /// <param name="servicio">Casos de consulta RBAC sin SQL en el controlador.</param>
 [ApiController]
 [Route("api/administracion/seguridad/rbac")]
@@ -98,6 +98,29 @@ public sealed class RbacAdministracionConsultasController(IRbacAdministracionCon
     [ProducesResponseType(typeof(AppResponses<RbacEventoDto[]>),200)]
     public Task<IActionResult> ConsultarEventosAuditoriaRbacAsync([FromQuery] RbacConsultaFiltroDto filtro, CancellationToken cancellationToken)
         => ResponderConsultaAdministrativaRbacAsync(RbacConsultaTipo.Auditoria, filtro, null, 0, cancellationToken);
+
+    /// <summary>Consulta todos los permisos contextualizados por perfil, incluidos los nunca vinculados.</summary>
+    /// <param name="perfilCodigo">Código canónico del perfil consultado.</param>
+    /// <param name="filtro">Paginación, búsqueda, módulo, estado del permiso y estado de asignación.</param>
+    /// <param name="cancellationToken">Cancelación de la lectura HTTP.</param>
+    /// <returns>Página contextual con total del filtro; 404 solo después de autorizar.</returns>
+    [HttpGet("perfiles/{perfilCodigo}/catalogo-permisos")]
+    [Authorize(Policy = RbacCapacidades.Consultar)]
+    [ProducesResponseType(typeof(AppResponses<RbacPermisoContextualDto[]>), 200)]
+    public Task<IActionResult> ConsultarCatalogoPermisosContextualizadoAlPerfilRbacAsync(string perfilCodigo,
+        [FromQuery] RbacConsultaFiltroDto filtro, CancellationToken cancellationToken)
+        => ResponderConsultaAdministrativaRbacAsync(RbacConsultaTipo.PerfilCatalogoPermisos, filtro, perfilCodigo, 0, cancellationToken);
+
+    /// <summary>Busca personas del ámbito acreditado con identidad mínima para selección administrativa.</summary>
+    /// <param name="filtro">Paginación, búsqueda literal por ID/login y estado de persona.</param>
+    /// <param name="cancellationToken">Cancelación de la consulta HTTP.</param>
+    /// <returns>Página ID/Login/UsuarioActivo sin datos personales adicionales.</returns>
+    [HttpGet("usuarios")]
+    [Authorize(Policy = RbacCapacidades.Consultar)]
+    [ProducesResponseType(typeof(AppResponses<RbacUsuarioSeleccionDto[]>), 200)]
+    public Task<IActionResult> BuscarUsuariosParaSeleccionAdministrativaRbacAsync([FromQuery] RbacConsultaFiltroDto filtro,
+        CancellationToken cancellationToken)
+        => ResponderConsultaAdministrativaRbacAsync(RbacConsultaTipo.Usuarios, filtro, null, 0, cancellationToken);
 
     /// <summary>Delega la consulta sin reinterpretar códigos ni revelar diagnósticos internos.</summary>
     /// <param name="tipo">Consulta fija de la acción.</param>
