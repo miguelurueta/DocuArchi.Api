@@ -95,6 +95,30 @@ public sealed class RbacGestionPerfilesTests
         foreach(var secreto in new[]{"SELECT","privado","secreto",@"C:\datos"})Assert.DoesNotContain(secreto,texto);
     }
 
+    [Theory]
+    [InlineData("concurrencia","crear_perfil",true)]
+    [InlineData("concurrencia","comparar_metadatos",false)]
+    [InlineData("idempotencia","comparar_huella",false)]
+    public async Task Conflicto_de_creacion_explica_codigo_existente_sin_reclasificar_otros_conflictos(string etapa,string operacion,bool duplicado)
+    {
+        var repo=new Mock<IRbacGestionPerfilesRepository>();
+        repo.Setup(r=>r.EjecutarGestionPerfilOAsignacionRbacAsync(It.IsAny<RbacAdministracionContexto>(),It.IsAny<RbacComandoCompartido>(),It.IsAny<string>(),It.IsAny<Func<RbacEstadoGestion,RbacImpactoGestion>>(),It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new RbacAdministracionException("RBAC_ESTADO_EN_CONFLICTO",etapa,operacion));
+        await using var host=await RbacHttpProductionTests.IniciarAsync(configurarGestion:s=>s.Replace(ServiceDescriptor.Singleton(repo.Object)));
+        using var c=RbacHttpProductionTests.Cliente(host,"ADM_RBAC_PERFIL_CREAR");
+        var r=await EnviarAsync(c,"POST","/perfiles",new{Codigo="NUEVO",Nombre="Nombre privado",Descripcion=(string?)null,Motivo="Motivo privado",EstadoEsperado="ausente"},Guid.NewGuid().ToString("D"));
+        Assert.Equal(HttpStatusCode.Conflict,r.StatusCode);
+        var text=await r.Content.ReadAsStringAsync();using var json=JsonDocument.Parse(text);var body=json.RootElement;
+        Assert.Equal("RBAC_ESTADO_EN_CONFLICTO",body.GetProperty("message").GetString());
+        var error=body.GetProperty("errors")[0];Assert.Equal("RBAC_ESTADO_EN_CONFLICTO",error.GetProperty("Code").GetString());
+        Assert.Equal(duplicado ? "Ya existe un perfil con ese código. Use un código diferente para crear el perfil." : "La operación no coincide con el estado o la clave registrados.",error.GetProperty("UserMessage").GetString());
+        var meta=body.GetProperty("meta");Assert.False(string.IsNullOrWhiteSpace(meta.GetProperty("RequestId").GetString()));
+        var diag=meta.GetProperty("Metadata");Assert.Equal(etapa,diag.GetProperty("Stage").GetString());Assert.Equal(operacion,diag.GetProperty("Operation").GetString());
+        Assert.Equal(duplicado ? "RBAC_PERFIL_CODIGO_EXISTENTE" : "NO_ADDITIONAL_CAUSE",diag.GetProperty("TechnicalCode").GetString());
+        if(duplicado)Assert.Contains("código equivalente",diag.GetProperty("TechnicalDetail").GetString());
+        foreach(var value in new[]{"NUEVO","Nombre privado","Motivo privado"})Assert.DoesNotContain(value,text);
+    }
+
     [Theory,InlineData("NO_EXISTE"),InlineData("OPERADOR")]
     public async Task Previsualizacion_exige_capacidad_de_operacion_antes_de_revelar_recurso(string perfil)
     {

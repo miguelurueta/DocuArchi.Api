@@ -139,4 +139,28 @@ public sealed class RbacGestionPerfilesMysqlTests
             Assert.Equal(HttpStatusCode.Forbidden,(await c.GetAsync(Base+"/perfiles/OPERADOR?OperacionImpacto=asignar&UsuarioImpactoId=141")).StatusCode);
         } finally {await EjecutarAsync("DELETE FROM adm_rbac_gestion_evento WHERE clave_idempotencia=@key",new{key});}
     }
+
+    [RbacFixtureFact]
+    public async Task Crear_codigo_existente_y_equivalente_por_collation_devuelve_causa_precisa_sin_nuevos_registros()
+    {
+        var canonical="SCRUM505_DUP_"+Guid.NewGuid().ToString("N")[..10].ToUpperInvariant();
+        var legacy=canonical.ToLowerInvariant();uint perfilId=0;
+        await using var host=await RbacHttpProductionTests.IniciarAsync(usarFixtureReal:true);
+        using var c=RbacHttpProductionTests.Cliente(host,RbacGestionPerfilesTests.Capacidades);
+        try {
+            await EjecutarAsync("INSERT INTO adm_perfil(codigo,nombre,activo,creado_en) VALUES(@legacy,'Perfil historico',0,UTC_TIMESTAMP())",new{legacy});
+            perfilId=await SqlAsync<uint>("SELECT id_perfil FROM adm_perfil WHERE codigo=@legacy",new{legacy});
+            var body=new{Codigo=canonical,Nombre="No debe insertarse",Descripcion=(string?)null,Motivo="Duplicado aislado",EstadoEsperado="ausente"};
+            var result=await JsonAsync(await RbacGestionPerfilesTests.EnviarAsync(c,"POST","/perfiles",body,Guid.NewGuid().ToString("D")),409);
+            Assert.Equal("RBAC_ESTADO_EN_CONFLICTO",result.GetProperty("errors")[0].GetProperty("Code").GetString());
+            Assert.Equal("Ya existe un perfil con ese código. Use un código diferente para crear el perfil.",result.GetProperty("errors")[0].GetProperty("UserMessage").GetString());
+            Assert.Equal("RBAC_PERFIL_CODIGO_EXISTENTE",result.GetProperty("meta").GetProperty("Metadata").GetProperty("TechnicalCode").GetString());
+            await EjecutarAsync("UPDATE adm_perfil SET codigo=@canonical WHERE id_perfil=@perfilId",new{canonical,perfilId});
+            var exacto=await JsonAsync(await RbacGestionPerfilesTests.EnviarAsync(c,"POST","/perfiles",body,Guid.NewGuid().ToString("D")),409);
+            Assert.Equal("RBAC_PERFIL_CODIGO_EXISTENTE",exacto.GetProperty("meta").GetProperty("Metadata").GetProperty("TechnicalCode").GetString());
+            Assert.Equal(1,await SqlAsync<int>("SELECT COUNT(*) FROM adm_perfil WHERE codigo=@canonical",new{canonical}));
+            Assert.Equal(0,await SqlAsync<int>("SELECT COUNT(*) FROM adm_rbac_gestion_evento WHERE id_perfil=@perfilId",new{perfilId}));
+            Assert.Equal("Perfil historico",await SqlAsync<string>("SELECT nombre FROM adm_perfil WHERE id_perfil=@perfilId",new{perfilId}));
+        } finally {if(perfilId!=0)await EjecutarAsync("DELETE FROM adm_perfil WHERE id_perfil=@perfilId",new{perfilId});}
+    }
 }
