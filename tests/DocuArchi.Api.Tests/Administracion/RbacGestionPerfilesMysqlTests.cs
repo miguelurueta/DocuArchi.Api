@@ -163,4 +163,37 @@ public sealed class RbacGestionPerfilesMysqlTests
             Assert.Equal("Perfil historico",await SqlAsync<string>("SELECT nombre FROM adm_perfil WHERE id_perfil=@perfilId",new{perfilId}));
         } finally {if(perfilId!=0)await EjecutarAsync("DELETE FROM adm_perfil WHERE id_perfil=@perfilId",new{perfilId});}
     }
+
+    [RbacFixtureFact]
+    public async Task Conflictos_de_estado_y_huella_se_distinguen_en_cuatro_operaciones_sin_mutar_recurso()
+    {
+        await using var host=await RbacHttpProductionTests.IniciarAsync(usarFixtureReal:true);
+        using var c=RbacHttpProductionTests.Cliente(host,RbacGestionPerfilesTests.Capacidades);
+        var original=await SqlAsync<string?>("SELECT descripcion FROM adm_perfil WHERE id_perfil=2");
+        try {
+            foreach(var operation in new[]{"activar","desactivar","asignar","revocar"}) {
+                var membership=operation is "asignar" or "revocar";
+                var route=membership?"/usuarios/142/perfiles/OPERADOR/"+operation:"/perfiles/OPERADOR/"+operation;
+                var review=await JsonAsync(await c.GetAsync(Base+"/perfiles/OPERADOR?OperacionImpacto="+operation+(membership?"&UsuarioImpactoId=142":"")));
+                var impact=review.GetProperty("meta").GetProperty("Metadata").GetProperty("Impacto");
+                var current=impact.GetProperty("EstadoAnterior").GetString();var hash=impact.GetProperty("HuellaImpacto").GetString();
+                var events=await SqlAsync<int>("SELECT COUNT(*) FROM adm_rbac_gestion_evento WHERE id_perfil=2");
+                var stateBody=new{Motivo="Estado aislado obsoleto",EstadoEsperado=membership?"ausente":"inactivo",HuellaImpactoEsperada=hash};
+                var state=await JsonAsync(await RbacGestionPerfilesTests.EnviarAsync(c,"POST",route,stateBody,Guid.NewGuid().ToString("D")),409);
+                Assert.Equal("RBAC_ESTADO_ESPERADO_DESACTUALIZADO",state.GetProperty("meta").GetProperty("Metadata").GetProperty("TechnicalCode").GetString());
+                Assert.Contains(membership?"La asignación está activa":"El perfil está activo",state.GetProperty("errors")[0].GetProperty("UserMessage").GetString());
+                // Cambio relevante posterior a la revision: mismo estado, huella distinta.
+                await EjecutarAsync("UPDATE adm_perfil SET descripcion=@descripcion WHERE id_perfil=2",new{descripcion="Revision posterior "+Guid.NewGuid().ToString("N")});
+                var hashBody=new{Motivo="Impacto aislado obsoleto",EstadoEsperado=current,HuellaImpactoEsperada=hash};
+                var stale=await JsonAsync(await RbacGestionPerfilesTests.EnviarAsync(c,"POST",route,hashBody,Guid.NewGuid().ToString("D")),409);
+                Assert.Equal("RBAC_REVISION_IMPACTO_DESACTUALIZADA",stale.GetProperty("meta").GetProperty("Metadata").GetProperty("TechnicalCode").GetString());
+                Assert.Equal("comparar_revision",stale.GetProperty("meta").GetProperty("Metadata").GetProperty("Operation").GetString());
+                Assert.Contains("información usada para revisar el impacto cambió",stale.GetProperty("errors")[0].GetProperty("UserMessage").GetString());
+                Assert.Equal(events,await SqlAsync<int>("SELECT COUNT(*) FROM adm_rbac_gestion_evento WHERE id_perfil=2"));
+                Assert.Equal(1,await SqlAsync<int>("SELECT activo FROM adm_perfil WHERE id_perfil=2"));
+                Assert.Equal(1,await SqlAsync<int>("SELECT activo FROM adm_usuario_perfil WHERE id_perfil=2 AND id_Remit_Dest_Int=142"));
+                await EjecutarAsync("UPDATE adm_perfil SET descripcion=@original WHERE id_perfil=2",new{original});
+            }
+        } finally {await EjecutarAsync("UPDATE adm_perfil SET descripcion=@original WHERE id_perfil=2",new{original});}
+    }
 }

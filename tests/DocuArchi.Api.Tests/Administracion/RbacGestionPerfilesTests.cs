@@ -119,6 +119,47 @@ public sealed class RbacGestionPerfilesTests
         foreach(var value in new[]{"NUEVO","Nombre privado","Motivo privado"})Assert.DoesNotContain(value,text);
     }
 
+    [Theory]
+    [InlineData("estado_esperado","perfil","inactivo","activo",false,"RBAC_ESTADO_ESPERADO_DESACTUALIZADO")]
+    [InlineData("estado_esperado","usuario_perfil","ausente","activo",false,"RBAC_ESTADO_ESPERADO_DESACTUALIZADO")]
+    [InlineData("huella_impacto","perfil","activo","activo",false,"RBAC_REVISION_IMPACTO_DESACTUALIZADA")]
+    [InlineData("SELECT password=privado","perfil","inactivo","activo",false,"NO_ADDITIONAL_CAUSE")]
+    [InlineData("estado_esperado","perfil","valor_privado","activo",false,"NO_ADDITIONAL_CAUSE")]
+    [InlineData(null,"perfil","inactivo","activo",false,"NO_ADDITIONAL_CAUSE")]
+    [InlineData("estado_esperado","perfil","activo","activo",false,"NO_ADDITIONAL_CAUSE")]
+    [InlineData("estado_esperado","ruta_privada","inactivo","activo",false,"NO_ADDITIONAL_CAUSE")]
+    [InlineData("estado_esperado","perfil","inactivo","activo",true,"NO_ADDITIONAL_CAUSE")]
+    public async Task Revision_obsoleta_publica_causa_acreditada_y_preserva_fallback_y_commit_incierto(string? motivo,string recurso,string esperado,string actual,bool incierto,string codigoTecnico)
+    {
+        var causa=new RbacAdministracionException("RBAC_ESTADO_EN_CONFLICTO","concurrencia","comparar_revision");
+        if(motivo is not null)causa.Data["rbac.conflict.reason"]=motivo;
+        causa.Data["rbac.conflict.resource"]=recurso;causa.Data["rbac.conflict.expected"]=esperado;causa.Data["rbac.conflict.actual"]=actual;
+        Exception error=causa;
+        if(incierto){var diagnostico=new MiApp.Repository.Repositorio.DataAccess.DatabaseOperationDiagnostics();diagnostico.AttemptCommit();diagnostico.Capture("fixture.confirmacion",causa);error=new MiApp.Repository.Repositorio.DataAccess.DatabaseOperationDiagnosticException(diagnostico);}
+        var repo=new Mock<IRbacGestionPerfilesRepository>();
+        repo.Setup(r=>r.EjecutarGestionPerfilOAsignacionRbacAsync(It.IsAny<RbacAdministracionContexto>(),It.IsAny<RbacComandoCompartido>(),It.IsAny<string>(),It.IsAny<Func<RbacEstadoGestion,RbacImpactoGestion>>(),It.IsAny<CancellationToken>())).ThrowsAsync(error);
+        await using var host=await RbacHttpProductionTests.IniciarAsync(configurarGestion:s=>s.Replace(ServiceDescriptor.Singleton(repo.Object)));
+        using var c=RbacHttpProductionTests.Cliente(host,"ADM_RBAC_PERFIL_ESTADO");
+        var r=await EnviarAsync(c,"POST","/perfiles/OPERADOR/activar",new{Motivo="Motivo privado",EstadoEsperado="inactivo",HuellaImpactoEsperada=new string('0',64)},Guid.NewGuid().ToString("D"));
+        Assert.Equal(incierto?HttpStatusCode.ServiceUnavailable:HttpStatusCode.Conflict,r.StatusCode);
+        var text=await r.Content.ReadAsStringAsync();using var json=JsonDocument.Parse(text);var body=json.RootElement;
+        Assert.Equal(incierto?"RBAC_RESULTADO_INCIERTO":"RBAC_ESTADO_EN_CONFLICTO",body.GetProperty("message").GetString());
+        var e=body.GetProperty("errors")[0];Assert.Equal(body.GetProperty("message").GetString(),e.GetProperty("Code").GetString());
+        var meta=body.GetProperty("meta");Assert.False(string.IsNullOrWhiteSpace(meta.GetProperty("RequestId").GetString()));var diag=meta.GetProperty("Metadata");
+        Assert.Equal(codigoTecnico,diag.GetProperty("TechnicalCode").GetString());
+        if(incierto){Assert.Equal("confirmar_unidad",diag.GetProperty("Operation").GetString());Assert.True(diag.GetProperty("CommitAttempted").GetBoolean());}
+        else {
+            Assert.Equal("comparar_revision",diag.GetProperty("Operation").GetString());
+            if(codigoTecnico=="RBAC_ESTADO_ESPERADO_DESACTUALIZADO"){
+                Assert.Contains(recurso=="perfil"?"El perfil está activo, pero se esperaba inactivo":"La asignación está activa, pero se esperaba ausente",e.GetProperty("UserMessage").GetString());
+                Assert.Contains("No se aplicaron cambios",diag.GetProperty("TechnicalDetail").GetString());
+            }else if(codigoTecnico=="RBAC_REVISION_IMPACTO_DESACTUALIZADA"){
+                Assert.Contains("información usada para revisar el impacto cambió",e.GetProperty("UserMessage").GetString());Assert.Contains("estado esperado coincide",diag.GetProperty("TechnicalDetail").GetString());
+            }else Assert.Equal("La operación no coincide con el estado o la clave registrados.",e.GetProperty("UserMessage").GetString());
+        }
+        foreach(var secret in new[]{"SELECT","password=privado","valor_privado","ruta_privada","Motivo privado","rbac.conflict.reason"})Assert.DoesNotContain(secret,text);
+    }
+
     [Theory,InlineData("NO_EXISTE"),InlineData("OPERADOR")]
     public async Task Previsualizacion_exige_capacidad_de_operacion_antes_de_revelar_recurso(string perfil)
     {
