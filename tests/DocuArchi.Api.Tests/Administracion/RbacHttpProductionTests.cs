@@ -154,7 +154,7 @@ public sealed class RbacHttpProductionTests
         public Task<Microsoft.AspNetCore.Authorization.AuthorizationPolicy?> GetFallbackPolicyAsync()=>original.GetFallbackPolicyAsync();
     }
 
-    internal static async Task<WebApplication> IniciarAsync(Exception? fallo = null, bool usarFixtureReal = false, ConcurrentQueue<string>? registros = null, bool politicaAusente = false)
+    internal static async Task<WebApplication> IniciarAsync(Exception? fallo = null, bool usarFixtureReal = false, ConcurrentQueue<string>? registros = null, bool politicaAusente = false, Action<IServiceCollection>? configurarGestion = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production", ApplicationName = typeof(RbacAdministracionConsultasController).Assembly.FullName });
         if(registros is not null) builder.Logging.AddProvider(new RegistroProvider(registros));
@@ -171,6 +171,7 @@ public sealed class RbacHttpProductionTests
         });
         var conexiones = new Mock<IDbConnectionFactory>(); conexiones.Setup(c => c.GetAvailableAliases()).Returns(["gestion"]);
         builder.Services.AddSingleton(conexiones.Object);
+        builder.Services.AddSingleton(new Mock<MiApp.Repository.DataAccess.IDapperCrudEngine>().Object);
         builder.Services.AddAdministracion(builder.Configuration);
         if(politicaAusente) builder.Services.Replace(ServiceDescriptor.Singleton<Microsoft.AspNetCore.Authorization.IAuthorizationPolicyProvider,PoliticaAusenteProvider>());
         if (usarFixtureReal) {
@@ -185,6 +186,7 @@ public sealed class RbacHttpProductionTests
                 ? Task.FromResult(new RbacConsultaPagina([new() { Id=1, Codigo="OPERADOR", PerfilCodigo="OPERADOR", Nombre="Operador", PerfilesOrigen=["OPERADOR"] }],3))
                 : Task.FromException<RbacConsultaPagina>(fallo));
         if (!usarFixtureReal) builder.Services.Replace(ServiceDescriptor.Singleton(repo.Object));
+        configurarGestion?.Invoke(builder.Services);
         var app=builder.Build(); app.UseRouting(); app.UseAuthentication(); app.UseAuthorization(); app.MapControllers();
         await app.StartAsync(); return app;
     }

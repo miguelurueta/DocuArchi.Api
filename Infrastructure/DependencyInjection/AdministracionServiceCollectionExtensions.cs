@@ -27,6 +27,9 @@ public static class AdministracionServiceCollectionExtensions
         services.AddScoped<IRbacRegistroComandoRepository, RbacRegistroComandoRepository>();
         services.AddScoped<IRbacAdministracionConsultasRepository, RbacAdministracionConsultasRepository>();
         services.AddScoped<IRbacAdministracionConsultasService, RbacAdministracionConsultasService>();
+        services.AddScoped<IRbacGestionPerfilesRepository,RbacGestionPerfilesRepository>();
+        services.AddScoped<IRbacGestionPerfilesService,RbacGestionPerfilesService>();
+        services.AddSingleton<IRbacImpactoGestionService,RbacImpactoGestionService>();
         services.AddScoped<IRbacErrorResponseFactory,RbacErrorResponseFactory>();
         services.AddTransient<IStartupFilter, RbacFronteraStartupFilter>();
         services.AddAutoMapper(config => config.AddProfile<RbacAdministracionMapping>());
