@@ -24,6 +24,13 @@ public sealed class RbacGestionPerfilesController(IRbacGestionPerfilesService se
     [HttpPost("usuarios/{usuarioId}/perfiles/{perfilCodigo}/asignar")]
     [Authorize(Policy="ADM_RBAC_USUARIO_ASIGNAR")]
     [ProducesResponseType(typeof(AppResponses<RbacResultadoGestionDto>),200)]
+    [ProducesResponseType(typeof(AppResponses<object>),400)]
+    [ProducesResponseType(typeof(AppResponses<object>),401)]
+    [ProducesResponseType(typeof(AppResponses<object>),403)]
+    [ProducesResponseType(typeof(AppResponses<object>),404)]
+    [ProducesResponseType(typeof(AppResponses<object>),409)]
+    [ProducesResponseType(typeof(AppResponses<object>),500)]
+    [ProducesResponseType(typeof(AppResponses<object>),503)]
     public Task<IActionResult> AsignarPerfilAUsuarioGestionRbacAsync(string perfilCodigo,uint usuarioId,[FromBody] RbacCambioEstadoDto solicitud,
         [FromHeader(Name="Idempotency-Key")] string? clave,CancellationToken cancellationToken)
         => ResponderResultadoGestionRbacAsync(servicio.AsignarPerfilAUsuarioGestionRbacAsync(User,perfilCodigo,usuarioId,solicitud,clave,HttpContext.TraceIdentifier,cancellationToken));
@@ -38,6 +45,13 @@ public sealed class RbacGestionPerfilesController(IRbacGestionPerfilesService se
     [HttpPost("usuarios/{usuarioId}/perfiles/{perfilCodigo}/revocar")]
     [Authorize(Policy="ADM_RBAC_USUARIO_REVOCAR")]
     [ProducesResponseType(typeof(AppResponses<RbacResultadoGestionDto>),200)]
+    [ProducesResponseType(typeof(AppResponses<object>),400)]
+    [ProducesResponseType(typeof(AppResponses<object>),401)]
+    [ProducesResponseType(typeof(AppResponses<object>),403)]
+    [ProducesResponseType(typeof(AppResponses<object>),404)]
+    [ProducesResponseType(typeof(AppResponses<object>),409)]
+    [ProducesResponseType(typeof(AppResponses<object>),500)]
+    [ProducesResponseType(typeof(AppResponses<object>),503)]
     public Task<IActionResult> RevocarPerfilDeUsuarioGestionRbacAsync(string perfilCodigo,uint usuarioId,[FromBody] RbacCambioEstadoDto solicitud,
         [FromHeader(Name="Idempotency-Key")] string? clave,CancellationToken cancellationToken)
         => ResponderResultadoGestionRbacAsync(servicio.RevocarPerfilDeUsuarioGestionRbacAsync(User,perfilCodigo,usuarioId,solicitud,clave,HttpContext.TraceIdentifier,cancellationToken));
@@ -50,6 +64,12 @@ public sealed class RbacGestionPerfilesController(IRbacGestionPerfilesService se
     [HttpPost("perfiles")]
     [Authorize(Policy="ADM_RBAC_PERFIL_CREAR")]
     [ProducesResponseType(typeof(AppResponses<RbacResultadoGestionDto>),201)]
+    [ProducesResponseType(typeof(AppResponses<object>),400)]
+    [ProducesResponseType(typeof(AppResponses<object>),401)]
+    [ProducesResponseType(typeof(AppResponses<object>),403)]
+    [ProducesResponseType(typeof(AppResponses<object>),409)]
+    [ProducesResponseType(typeof(AppResponses<object>),500)]
+    [ProducesResponseType(typeof(AppResponses<object>),503)]
     public Task<IActionResult> CrearPerfilAdministrativoRbacAsync([FromBody] RbacCrearPerfilDto solicitud,
         [FromHeader(Name="Idempotency-Key")] string? clave,CancellationToken cancellationToken)
         => ResponderResultadoGestionRbacAsync(servicio.CrearPerfilAdministrativoRbacAsync(User,solicitud,clave,HttpContext.TraceIdentifier,cancellationToken));
@@ -63,6 +83,13 @@ public sealed class RbacGestionPerfilesController(IRbacGestionPerfilesService se
     [HttpPatch("perfiles/{perfilCodigo}")]
     [Authorize(Policy="ADM_RBAC_PERFIL_EDITAR")]
     [ProducesResponseType(typeof(AppResponses<RbacResultadoGestionDto>),200)]
+    [ProducesResponseType(typeof(AppResponses<object>),400)]
+    [ProducesResponseType(typeof(AppResponses<object>),401)]
+    [ProducesResponseType(typeof(AppResponses<object>),403)]
+    [ProducesResponseType(typeof(AppResponses<object>),404)]
+    [ProducesResponseType(typeof(AppResponses<object>),409)]
+    [ProducesResponseType(typeof(AppResponses<object>),500)]
+    [ProducesResponseType(typeof(AppResponses<object>),503)]
     public Task<IActionResult> EditarMetadatosPerfilAdministrativoRbacAsync(string perfilCodigo,[FromBody] RbacEditarPerfilDto solicitud,
         [FromHeader(Name="Idempotency-Key")] string? clave,CancellationToken cancellationToken)
         => ResponderResultadoGestionRbacAsync(servicio.EditarMetadatosPerfilAdministrativoRbacAsync(User,perfilCodigo,solicitud,clave,HttpContext.TraceIdentifier,cancellationToken));
@@ -76,6 +103,13 @@ public sealed class RbacGestionPerfilesController(IRbacGestionPerfilesService se
     [HttpPost("perfiles/{perfilCodigo}/activar")]
     [Authorize(Policy="ADM_RBAC_PERFIL_ESTADO")]
     [ProducesResponseType(typeof(AppResponses<RbacResultadoGestionDto>),200)]
+    [ProducesResponseType(typeof(AppResponses<object>),400)]
+    [ProducesResponseType(typeof(AppResponses<object>),401)]
+    [ProducesResponseType(typeof(AppResponses<object>),403)]
+    [ProducesResponseType(typeof(AppResponses<object>),404)]
+    [ProducesResponseType(typeof(AppResponses<object>),409)]
+    [ProducesResponseType(typeof(AppResponses<object>),500)]
+    [ProducesResponseType(typeof(AppResponses<object>),503)]
     public Task<IActionResult> ActivarPerfilAdministrativoRbacAsync(string perfilCodigo,[FromBody] RbacCambioEstadoDto solicitud,
         [FromHeader(Name="Idempotency-Key")] string? clave,CancellationToken cancellationToken)
         => ResponderResultadoGestionRbacAsync(servicio.ActivarPerfilAdministrativoRbacAsync(User,perfilCodigo,solicitud,clave,HttpContext.TraceIdentifier,cancellationToken));
@@ -89,6 +123,13 @@ public sealed class RbacGestionPerfilesController(IRbacGestionPerfilesService se
     [HttpPost("perfiles/{perfilCodigo}/desactivar")]
     [Authorize(Policy="ADM_RBAC_PERFIL_ESTADO")]
     [ProducesResponseType(typeof(AppResponses<RbacResultadoGestionDto>),200)]
+    [ProducesResponseType(typeof(AppResponses<object>),400)]
+    [ProducesResponseType(typeof(AppResponses<object>),401)]
+    [ProducesResponseType(typeof(AppResponses<object>),403)]
+    [ProducesResponseType(typeof(AppResponses<object>),404)]
+    [ProducesResponseType(typeof(AppResponses<object>),409)]
+    [ProducesResponseType(typeof(AppResponses<object>),500)]
+    [ProducesResponseType(typeof(AppResponses<object>),503)]
     public Task<IActionResult> DesactivarPerfilAdministrativoRbacAsync(string perfilCodigo,[FromBody] RbacCambioEstadoDto solicitud,
         [FromHeader(Name="Idempotency-Key")] string? clave,CancellationToken cancellationToken)
         => ResponderResultadoGestionRbacAsync(servicio.DesactivarPerfilAdministrativoRbacAsync(User,perfilCodigo,solicitud,clave,HttpContext.TraceIdentifier,cancellationToken));

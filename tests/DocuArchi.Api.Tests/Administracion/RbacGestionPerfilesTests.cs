@@ -111,10 +111,10 @@ public sealed class RbacGestionPerfilesTests
         var text=await r.Content.ReadAsStringAsync();using var json=JsonDocument.Parse(text);var body=json.RootElement;
         Assert.Equal("RBAC_ESTADO_EN_CONFLICTO",body.GetProperty("message").GetString());
         var error=body.GetProperty("errors")[0];Assert.Equal("RBAC_ESTADO_EN_CONFLICTO",error.GetProperty("Code").GetString());
-        Assert.Equal(duplicado ? "Ya existe un perfil con ese código. Use un código diferente para crear el perfil." : "La operación no coincide con el estado o la clave registrados.",error.GetProperty("UserMessage").GetString());
+        Assert.Equal(duplicado ? "Ya existe un perfil con ese código. Use un código diferente para crear el perfil." : operacion=="comparar_metadatos" ? "Los datos esperados de nombre o descripción no coinciden con el perfil actual. Vuelva a cargarlo y revise los cambios antes de guardar." : "La operación no coincide con el estado o la clave registrados.",error.GetProperty("UserMessage").GetString());
         var meta=body.GetProperty("meta");Assert.False(string.IsNullOrWhiteSpace(meta.GetProperty("RequestId").GetString()));
         var diag=meta.GetProperty("Metadata");Assert.Equal(etapa,diag.GetProperty("Stage").GetString());Assert.Equal(operacion,diag.GetProperty("Operation").GetString());
-        Assert.Equal(duplicado ? "RBAC_PERFIL_CODIGO_EXISTENTE" : "NO_ADDITIONAL_CAUSE",diag.GetProperty("TechnicalCode").GetString());
+        Assert.Equal(duplicado ? "RBAC_PERFIL_CODIGO_EXISTENTE" : operacion=="comparar_metadatos" ? "RBAC_METADATOS_ESPERADOS_DESACTUALIZADOS" : "NO_ADDITIONAL_CAUSE",diag.GetProperty("TechnicalCode").GetString());
         if(duplicado)Assert.Contains("código equivalente",diag.GetProperty("TechnicalDetail").GetString());
         foreach(var value in new[]{"NUEVO","Nombre privado","Motivo privado"})Assert.DoesNotContain(value,text);
     }
