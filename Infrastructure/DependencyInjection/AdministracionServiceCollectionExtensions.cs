@@ -11,7 +11,7 @@ namespace DocuArchi.Api.Infrastructure.DependencyInjection;
 /// <summary>Composición modular administrativa; conserva lectores internos y agrega consultas propias.</summary>
 public static class AdministracionServiceCollectionExtensions
 {
-    /// <summary>Registra políticas, contexto, unidad, consultas y diagnóstico sin provisionar bases ni emitir claims.</summary>
+    /// <summary>Registra políticas, contexto, unidad, consultas, comandos y diagnóstico sin provisionar bases ni emitir claims.</summary>
     /// <param name="services">Contenedor existente de la API.</param>
     /// <param name="configuration">Configuración acreditada del servidor.</param>
     /// <returns>Misma colección con componentes administrativos.</returns>
@@ -29,10 +29,12 @@ public static class AdministracionServiceCollectionExtensions
         services.AddScoped<IRbacAdministracionConsultasService, RbacAdministracionConsultasService>();
         services.AddScoped<IRbacGestionPerfilesRepository,RbacGestionPerfilesRepository>();
         services.AddScoped<IRbacGestionPerfilesService,RbacGestionPerfilesService>();
+        services.AddScoped<IRbacPermisosPerfilRepository,RbacPermisosPerfilRepository>();
+        services.AddScoped<IRbacPermisosPerfilService,RbacPermisosPerfilService>();
         services.AddSingleton<IRbacImpactoGestionService,RbacImpactoGestionService>();
         services.AddScoped<IRbacErrorResponseFactory,RbacErrorResponseFactory>();
         services.AddTransient<IStartupFilter, RbacFronteraStartupFilter>();
-        services.AddAutoMapper(config => config.AddProfile<RbacAdministracionMapping>());
+        services.AddAutoMapper(config => { config.AddProfile<RbacAdministracionMapping>(); config.AddProfile<RbacPermisosPerfilMapping>(); });
         services.AddAuthorization(options => {
             foreach (var capacidad in RbacCapacidades.Todas)
                 options.AddPolicy(capacidad, policy => policy.RequireAuthenticatedUser().RequireClaim("perm", capacidad));
