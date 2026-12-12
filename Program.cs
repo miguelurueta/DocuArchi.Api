@@ -170,7 +170,21 @@ builder.Services.AddSwaggerGen(c =>
             "workflow" => new[] { "Workflow" },
             "gestor-documental" => new[] { "GestorDocumental" },
             "gestion-correspondencia" => new[] { "GestionCorrespondencia" },
-            _ => new[] { "CrossCutting" }
+            // Las etiquetas organizan la documentación; la selección de documentos conserva sus reglas.
+            _ => relativePath switch
+            {
+                var ruta when ruta.StartsWith("api/administracion/seguridad/rbac/") => new[] { "Administracion.Seguridad.Rbac" },
+                var ruta when ruta.StartsWith("api/document-processing/storage/") => new[] { "ProcesamientoDocumental.Almacenamiento" },
+                var ruta when ruta == "api/document-processing/jobs" || ruta.StartsWith("api/document-processing/jobs/") => new[] { "ProcesamientoDocumental.Trabajos" },
+                var ruta when ruta.StartsWith("api/accout/") => new[] { "Cuenta.Acceso" },
+                var ruta when ruta.StartsWith("api/menu/") => new[] { "Cuenta.Menu" },
+                var ruta when ruta.StartsWith("api/seguridad/") => new[] { "Seguridad" },
+                var ruta when ruta.StartsWith("api/ui/dynamic-table/") || ruta.StartsWith("api/{modulo}/ui/table/") => new[] { "TablasDinamicas" },
+                var ruta when ruta.StartsWith("api/correo/") => new[] { "Correo" },
+                "api/apptable/export" => new[] { "Workflow.Exportacion" },
+                "weatherforecast" => new[] { "Utilidades" },
+                _ => new[] { "CrossCutting" }
+            }
         };
     });
 
