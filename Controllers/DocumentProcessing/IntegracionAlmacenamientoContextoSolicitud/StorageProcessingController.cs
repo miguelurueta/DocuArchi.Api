@@ -27,6 +27,7 @@ public sealed class StorageProcessingController(IStorageProcessingAdministration
     /// <param name="request">Contrato público de entrada sin selectores privados de base o almacenamiento.</param>
     /// <param name="token">Cancelación de la petición.</param>
     /// <returns>Respuesta 200 con envelope y correlación; los fallos usan el catálogo storage.</returns>
+    /// <remarks>Requiere el claim <c>perm</c> con <c>ADM_PROCESAMIENTO_ALMACENAMIENTO_CONSULTAR</c>.</remarks>
     [HttpGet("policy")]
     [ProducesResponseType(typeof(AppResponses<StorageProcessingPolicyDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<AppResponses<StorageProcessingPolicyDto>>> ConsultarPoliticaAsync([FromQuery] StorageProcessingPolicyQueryDto request, CancellationToken token)
@@ -39,6 +40,7 @@ public sealed class StorageProcessingController(IStorageProcessingAdministration
     /// <param name="request">Contrato público de entrada sin selectores privados de base o almacenamiento.</param>
     /// <param name="token">Cancelación de la petición.</param>
     /// <returns>Respuesta 200 con envelope y correlación; los fallos usan el catálogo storage.</returns>
+    /// <remarks>Requiere el claim <c>perm</c> con <c>ADM_PROCESAMIENTO_ALMACENAMIENTO_CONFIGURAR</c>.</remarks>
     [HttpPut("policy")]
     [ProducesResponseType(typeof(AppResponses<StorageProcessingPolicyDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<AppResponses<StorageProcessingPolicyDto>>> ActualizarPoliticaAsync([FromBody] UpdateStorageProcessingPolicyRequestDto request, CancellationToken token)
@@ -51,6 +53,7 @@ public sealed class StorageProcessingController(IStorageProcessingAdministration
     /// <param name="request">Contrato público de entrada sin selectores privados de base o almacenamiento.</param>
     /// <param name="token">Cancelación de la petición.</param>
     /// <returns>Respuesta 200 con envelope y correlación; los fallos usan el catálogo storage.</returns>
+    /// <remarks>Requiere el claim <c>perm</c> con <c>ADM_PROCESAMIENTO_ALMACENAMIENTO_OPERAR</c>.</remarks>
     [HttpPut("pause")]
     [ProducesResponseType(typeof(AppResponses<StorageProcessingPauseDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<AppResponses<StorageProcessingPauseDto>>> ActualizarPausaAsync([FromBody] UpdateStorageProcessingPauseRequestDto request, CancellationToken token)
@@ -63,6 +66,7 @@ public sealed class StorageProcessingController(IStorageProcessingAdministration
     /// <param name="request">Contrato público de entrada sin selectores privados de base o almacenamiento.</param>
     /// <param name="token">Cancelación de la petición.</param>
     /// <returns>Respuesta 200 con envelope y correlación; los fallos usan el catálogo storage.</returns>
+    /// <remarks>Requiere el claim <c>perm</c> con <c>ADM_PROCESAMIENTO_ALMACENAMIENTO_CONSULTAR</c>.</remarks>
     [HttpGet("intents")]
     [ProducesResponseType(typeof(AppResponses<StorageProcessingIntentPageDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<AppResponses<StorageProcessingIntentPageDto>>> ConsultarIntencionesAsync([FromQuery] StorageProcessingIntentQueryDto request, CancellationToken token)
@@ -75,6 +79,7 @@ public sealed class StorageProcessingController(IStorageProcessingAdministration
     /// <param name="intentId">Identificador positivo de intención en el ámbito autenticado.</param>
     /// <param name="token">Cancelación de la petición.</param>
     /// <returns>Respuesta 200 con envelope y correlación; los fallos usan el catálogo storage.</returns>
+    /// <remarks>Requiere el claim <c>perm</c> con <c>ADM_PROCESAMIENTO_ALMACENAMIENTO_CONSULTAR</c>.</remarks>
     [HttpGet("intents/{intentId:long}")]
     [ProducesResponseType(typeof(AppResponses<StorageProcessingIntentSummaryDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<AppResponses<StorageProcessingIntentSummaryDto>>> ConsultarIntencionAsync([FromRoute] long intentId, CancellationToken token)
@@ -88,6 +93,7 @@ public sealed class StorageProcessingController(IStorageProcessingAdministration
     /// <param name="request">Contrato público de entrada sin selectores privados de base o almacenamiento.</param>
     /// <param name="token">Cancelación de la petición.</param>
     /// <returns>Aceptación 202 y Location de la operación durable.</returns>
+    /// <remarks>Requiere el claim <c>perm</c> con <c>ADM_PROCESAMIENTO_ALMACENAMIENTO_OPERAR</c>.</remarks>
     [HttpPost("intents/{intentId:long}/retry")]
     [ProducesResponseType(typeof(AppResponses<StorageProcessingOperationAcceptedDto>), StatusCodes.Status202Accepted)]
     public async Task<ActionResult<AppResponses<StorageProcessingOperationAcceptedDto>>> SolicitarReintentoIntencionAsync([FromRoute] long intentId, [FromBody] RetryStorageProcessingIntentRequestDto request, CancellationToken token)
@@ -100,6 +106,7 @@ public sealed class StorageProcessingController(IStorageProcessingAdministration
     /// <param name="request">Contrato público de entrada sin selectores privados de base o almacenamiento.</param>
     /// <param name="token">Cancelación de la petición.</param>
     /// <returns>Aceptación 202 y Location de la operación durable.</returns>
+    /// <remarks>Requiere el claim <c>perm</c> con <c>ADM_PROCESAMIENTO_ALMACENAMIENTO_OPERAR</c>.</remarks>
     [HttpPost("backfills")]
     [ProducesResponseType(typeof(AppResponses<StorageProcessingOperationAcceptedDto>), StatusCodes.Status202Accepted)]
     public async Task<ActionResult<AppResponses<StorageProcessingOperationAcceptedDto>>> IniciarBackfillAsync([FromBody] StartStorageProcessingBackfillRequestDto request, CancellationToken token)
@@ -112,6 +119,7 @@ public sealed class StorageProcessingController(IStorageProcessingAdministration
     /// <param name="operationId">Identificador público opaco de la operación original.</param>
     /// <param name="token">Cancelación de la petición.</param>
     /// <returns>Respuesta 200 con envelope y correlación; los fallos usan el catálogo storage.</returns>
+    /// <remarks>Requiere el claim <c>perm</c> con <c>ADM_PROCESAMIENTO_ALMACENAMIENTO_CONSULTAR</c>.</remarks>
     [HttpGet("operations/{operationId}")]
     [ProducesResponseType(typeof(AppResponses<StorageProcessingOperationStatusDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<AppResponses<StorageProcessingOperationStatusDto>>> ConsultarOperacionAsync([FromRoute] string operationId, CancellationToken token)
@@ -125,6 +133,7 @@ public sealed class StorageProcessingController(IStorageProcessingAdministration
     /// <param name="request">Contrato público de entrada sin selectores privados de base o almacenamiento.</param>
     /// <param name="token">Cancelación de la petición.</param>
     /// <returns>Aceptación 202 y Location de la operación durable.</returns>
+    /// <remarks>Requiere el claim <c>perm</c> con <c>ADM_PROCESAMIENTO_ALMACENAMIENTO_OPERAR</c>.</remarks>
     [HttpPost("operations/{operationId}/resume")]
     [ProducesResponseType(typeof(AppResponses<StorageProcessingOperationAcceptedDto>), StatusCodes.Status202Accepted)]
     public async Task<ActionResult<AppResponses<StorageProcessingOperationAcceptedDto>>> ReanudarOperacionAsync([FromRoute] string operationId, [FromBody] ResumeStorageProcessingOperationRequestDto request, CancellationToken token)

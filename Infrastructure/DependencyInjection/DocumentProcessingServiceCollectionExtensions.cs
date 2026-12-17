@@ -1,3 +1,4 @@
+using DocuArchi.Api.Infrastructure.Swagger;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using MiApp.Repository.Repositorio.DocumentProcessing.Core;
 using MiApp.Repository.Repositorio.DocumentProcessing.Ocr.Configuration;
@@ -35,6 +36,7 @@ namespace DocuArchi.Api.Infrastructure.DependencyInjection
             this IServiceCollection services,
             IConfiguration configuration)
         {
+            services.ConfigureSwaggerGen(opciones => opciones.OperationFilter<StorageProcessingPermissionsOperationFilter>());
             services.Configure<StorageProcessingOptions>(configuration.GetSection("DocumentProcessing:StorageIntegration"));
             services.Configure<StorageProcessingDispatchOptions>(configuration.GetSection("DocumentProcessing:StorageIntegration:Dispatch"));
             services.Configure<StorageProcessingQueryOptions>(configuration.GetSection("DocumentProcessing:StorageIntegration:Query"));
