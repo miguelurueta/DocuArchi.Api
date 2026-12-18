@@ -122,6 +122,7 @@ builder.Services.AddDocumentProcessing(builder.Configuration);
 builder.Services.AddGestionExpedientes(builder.Configuration);
 builder.Services.AddInstrumentosArchivisticos(builder.Configuration);
 builder.Services.AgregarPreferenciasUsuarioSidebar();
+builder.Services.AgregarContextoDocumentalSolicitud(builder.Configuration);
 
 
 // ===================================================
