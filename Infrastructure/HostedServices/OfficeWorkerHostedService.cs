@@ -30,6 +30,10 @@ namespace DocuArchi.Api.Infrastructure.HostedServices
             _dispatch = dispatch?.Value ?? new();
         }
 
+        /// <summary>Ejecuta el ciclo del worker existente cuando está habilitado y conserva el seguimiento durante reinicios.</summary>
+        /// <param name="stoppingToken">Cancelación de cierre del host.</param>
+        /// <returns>Tarea del worker hasta su deshabilitación o cancelación.</returns>
+        /// <remarks>ExecuteAsync conserva el nombre impuesto por BackgroundService; excepción LEG-07.</remarks>
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             if (!_options.Enabled)
@@ -47,10 +51,10 @@ namespace DocuArchi.Api.Infrastructure.HostedServices
             try
             {
                 using var timer = new PeriodicTimer(GetInterval());
-                await RunBatchAsync(stoppingToken);
+                await EjecutarLoteAsync(stoppingToken);
                 while (await timer.WaitForNextTickAsync(stoppingToken))
                 {
-                    await RunBatchAsync(stoppingToken);
+                    await EjecutarLoteAsync(stoppingToken);
                 }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -63,15 +67,22 @@ namespace DocuArchi.Api.Infrastructure.HostedServices
             }
         }
 
-        private async Task RunBatchAsync(CancellationToken stoppingToken)
+        /// <summary>Recorre los aliases permitidos sin compartir servicios scoped entre bases ni iteraciones.</summary>
+        /// <param name="stoppingToken">Cancelación del ciclo de fondo.</param>
+        /// <returns>Tarea completada tras intentar un lote por alias configurado.</returns>
+        private async Task EjecutarLoteAsync(CancellationToken stoppingToken)
         {
             foreach (var alias in StorageProcessingWorkerAliases.Resolve(_scopeFactory, _options.DefaultDbAlias, _integration, _dispatch)) {
                 stoppingToken.ThrowIfCancellationRequested();
-                await RunAliasAsync(alias, stoppingToken);
+                await EjecutarAliasAsync(alias, stoppingToken);
             }
         }
 
-        private async Task RunAliasAsync(string alias, CancellationToken stoppingToken)
+        /// <summary>Recupera admisiones, despacha procesamiento y reconcilia contextos admitidos en un scope nuevo antes de consumir trabajos.</summary>
+        /// <param name="alias">Alias permitido del ciclo de fondo.</param>
+        /// <param name="stoppingToken">Cancelación del host.</param>
+        /// <returns>Tarea completada tras el lote acotado; fallos seguros quedan disponibles para reintento posterior.</returns>
+        private async Task EjecutarAliasAsync(string alias, CancellationToken stoppingToken)
         {
             try {
                 using var integrationScope = _scopeFactory.CreateScope();
@@ -80,6 +91,8 @@ namespace DocuArchi.Api.Infrastructure.HostedServices
                     _recoveryCursors[alias] = (await recovery.ReconcileAsync(alias, _recoveryCursors.GetValueOrDefault(alias), stoppingToken)).NextCursor;
                 var dispatcher = integrationScope.ServiceProvider.GetService<IStorageProcessingDispatcher>();
                 if (dispatcher is not null) _dispatchCursors[alias] = await dispatcher.RunPageAsync(alias, _dispatchCursors.GetValueOrDefault(alias), stoppingToken);
+                var solicitudes = integrationScope.ServiceProvider.GetService<MiApp.Services.Service.GestionCorrespondencia.GestionSolicitud.AgentContext.Indexing.IReconciliacionIndexacionSolicitudService>();
+                if (solicitudes is not null) await solicitudes.ReconciliarPendientesAsync(alias, stoppingToken);
                 var backfill = integrationScope.ServiceProvider.GetService<IStorageProcessingBackfillService>();
                 if (backfill is not null) _backfillCursors[alias] = await backfill.RunPageAsync(alias, _backfillCursors.GetValueOrDefault(alias), stoppingToken);
             }
