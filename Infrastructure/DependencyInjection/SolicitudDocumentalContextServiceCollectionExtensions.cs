@@ -4,6 +4,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using MiApp.Repository.Repositorio.GestionCorrespondencia.GestionSolicitud.AgentContext;
 using MiApp.Services.Service.GestionCorrespondencia.GestionSolicitud.AgentContext;
+using MiApp.Services.Service.GestionCorrespondencia.GestionSolicitud.AgentContext.Indexing;
+using MiApp.Services.Service.DocumentProcessing.IntegracionAlmacenamientoContextoSolicitud;
+using MiApp.Repository.Repositorio.DocumentProcessing.IntegracionAlmacenamientoContextoSolicitud;
 
 namespace DocuArchi.Api.Infrastructure.DependencyInjection;
 
@@ -20,6 +23,15 @@ public static class SolicitudDocumentalContextServiceCollectionExtensions
         servicios.AddScoped<ISolicitudDocumentalContextRepository, SolicitudDocumentalContextRepository>();
         servicios.AddScoped<ISolicitudDocumentalContextService, SolicitudDocumentalContextService>();
         servicios.AddScoped<SolicitudDocumentalContextErrorResponseFactory>();
+        servicios.TryAddScoped<ISolicitudDocumentalContextIndexRepository, SolicitudDocumentalContextIndexRepository>();
+        servicios.TryAddScoped<ISolicitudDocumentalContextEventRepository, SolicitudDocumentalContextEventRepository>();
+        servicios.TryAddScoped<IReferenciaTareaIndexacionRepository, ReferenciaTareaIndexacionRepository>();
+        servicios.TryAddScoped<IPreparacionDocumentoProcesamientoRepository, PreparacionDocumentoProcesamientoRepository>();
+        servicios.TryAddScoped<IDisponibilidadPersistidaProcesamientoService, DisponibilidadPersistidaProcesamientoService>();
+        servicios.TryAddScoped<ISolicitudDocumentalContextIndexingService, SolicitudDocumentalContextIndexingService>();
+        servicios.TryAddScoped<ISeguimientoIndexacionSolicitudRepository, SeguimientoIndexacionSolicitudRepository>();
+        servicios.TryAddScoped<IActorIndexacionSolicitudRepository, ActorIndexacionSolicitudRepository>();
+        servicios.TryAddScoped<IReconciliacionIndexacionSolicitudService, ReconciliacionIndexacionSolicitudService>();
         servicios.AddScoped<FronteraHttpSolicitudDocumental>();
         var anterior = servicios.LastOrDefault(d => d.ServiceType == typeof(IAuthorizationMiddlewareResultHandler));
         servicios.RemoveAll<IAuthorizationMiddlewareResultHandler>();
