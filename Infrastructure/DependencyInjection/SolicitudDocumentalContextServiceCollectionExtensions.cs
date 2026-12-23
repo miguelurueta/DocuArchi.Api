@@ -1,3 +1,4 @@
+using MiApp.Services.Service.GestionCorrespondencia.GestionSolicitud.AgentContext.DocumentExtraction;
 using DocuArchi.Api.Infrastructure.GestionCorrespondencia.GestionSolicitud.AgentContext;
 using Microsoft.AspNetCore.Authorization.Policy;
 using Microsoft.AspNetCore.Authorization;
@@ -28,6 +29,8 @@ public static class SolicitudDocumentalContextServiceCollectionExtensions
         servicios.TryAddScoped<IReferenciaTareaIndexacionRepository, ReferenciaTareaIndexacionRepository>();
         servicios.TryAddScoped<IPreparacionDocumentoProcesamientoRepository, PreparacionDocumentoProcesamientoRepository>();
         servicios.TryAddScoped<IDisponibilidadPersistidaProcesamientoService, DisponibilidadPersistidaProcesamientoService>();
+        servicios.TryAddScoped<IStorageProcessingPreparedTextReadService, StorageProcessingPreparedTextReadService>();
+        servicios.TryAddScoped<ISolicitudDocumentalExtractionService, SolicitudDocumentalExtractionService>();
         servicios.TryAddScoped<ISolicitudDocumentalContextIndexingService, SolicitudDocumentalContextIndexingService>();
         servicios.TryAddScoped<ISeguimientoIndexacionSolicitudRepository, SeguimientoIndexacionSolicitudRepository>();
         servicios.TryAddScoped<IActorIndexacionSolicitudRepository, ActorIndexacionSolicitudRepository>();
