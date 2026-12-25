@@ -11,7 +11,7 @@ using MiApp.Repository.Repositorio.DocumentProcessing.IntegracionAlmacenamientoC
 
 namespace DocuArchi.Api.Infrastructure.DependencyInjection;
 
-/// <summary>Composición de la base contractual; reutiliza resolutores y ACL registrados por los módulos existentes.</summary>
+/// <summary>Composición de metadata y lectura preparada; reutiliza resolutores, persistencia y ACL de los módulos existentes.</summary>
 public static class SolicitudDocumentalContextServiceCollectionExtensions
 {
     /// <summary>Registra el caso de uso y decora autorización preservando el descriptor anterior.</summary>
@@ -31,6 +31,7 @@ public static class SolicitudDocumentalContextServiceCollectionExtensions
         servicios.TryAddScoped<IDisponibilidadPersistidaProcesamientoService, DisponibilidadPersistidaProcesamientoService>();
         servicios.TryAddScoped<IStorageProcessingPreparedTextReadService, StorageProcessingPreparedTextReadService>();
         servicios.TryAddScoped<ISolicitudDocumentalExtractionService, SolicitudDocumentalExtractionService>();
+        servicios.TryAddScoped<IConsultaContextoPreparadoSolicitudService, ConsultaContextoPreparadoSolicitudService>();
         servicios.TryAddScoped<ISolicitudDocumentalContextIndexingService, SolicitudDocumentalContextIndexingService>();
         servicios.TryAddScoped<ISeguimientoIndexacionSolicitudRepository, SeguimientoIndexacionSolicitudRepository>();
         servicios.TryAddScoped<IActorIndexacionSolicitudRepository, ActorIndexacionSolicitudRepository>();

@@ -13,9 +13,9 @@ namespace DocuArchi.Api.Controllers.GestionCorrespondencia.GestionSolicitud.Agen
 [Authorize]
 [Route("api/GestionCorrespondencia/solicitudes/contexto-documental")]
 [ServiceFilter(typeof(FronteraHttpSolicitudDocumental), Order = -10000)]
-public sealed class SolicitudDocumentalContextController(ISolicitudDocumentalContextService servicio) : ControllerBase
+public sealed class SolicitudDocumentalContextController(IConsultaContextoPreparadoSolicitudService servicio) : ControllerBase
 {
-    /// <summary>Consulta metadata autorizada; la base devuelve partial cuando falta integrar la preparación textual.</summary>
+    /// <summary>Consulta resultados comunes preparados con autorización vigente y límites, sin ejecutar extracción.</summary>
     /// <param name="solicitud">Referencias RA, Workflow o Gestión de respuesta con idRespuestaRadicado opcional.</param>
     /// <param name="cancelacion">Cancelación de la petición.</param>
     /// <returns>Sobre AgentContext de lectura o error contractual correlacionado.</returns>
@@ -30,7 +30,7 @@ public sealed class SolicitudDocumentalContextController(ISolicitudDocumentalCon
     public async Task<IActionResult> ConsultarContextoDocumentalSolicitudAsync([FromBody] SolicitudDocumentalContextRequestDto solicitud,
         CancellationToken cancelacion)
     {
-        var respuesta = await servicio.ConsultarContextoSolicitudAsync(solicitud, User,
+        var respuesta = await servicio.ConsultarContextoPreparadoSolicitudAsync(solicitud, User,
             FronteraHttpSolicitudDocumental.ObtenerCorrelacionSolicitud(HttpContext), cancelacion);
         return FronteraHttpSolicitudDocumental.CrearResultadoSolicitud(respuesta);
     }
